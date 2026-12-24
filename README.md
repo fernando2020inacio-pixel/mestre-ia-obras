@@ -1,1 +1,731 @@
-# mestre-ia-obras
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Mestre IA — Construção Civil | Adriano Trindade</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root{
+  --bg:#e9edf2;--card:#ffffff;--card2:#f3f5f8;--tx:#14181e;--mu:#525d6b;--bd:#cdd5df;
+  --ac:#e08600;--ac2:#b86b00;--ac-tx:#111316;--ok:#157347;--er:#b91c1c;--erbg:#fee2e2;
+  --grid-line:rgba(20,24,30,.055);
+}
+[data-theme="dark"]{
+  --bg:#111418;--card:#1a1f26;--card2:#222831;--tx:#f0f3f7;--mu:#98a4b3;--bd:#313944;
+  --ac:#f59e0b;--ac2:#d97706;--ac-tx:#111418;--ok:#4ade80;--er:#f87171;--erbg:#3b1616;
+  --grid-line:rgba(245,158,11,.05);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;color:var(--tx);
+  background-color:var(--bg);
+  background-image:
+    linear-gradient(var(--grid-line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
+  background-size:28px 28px;
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+.hazard-bar{
+  height:7px;width:100%;
+  background:repeating-linear-gradient(-45deg,#f59e0b 0 14px,#14181e 14px 28px);
+}
+header{
+  background:#15191f;color:#fff;
+  padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  border-bottom:2px solid #2b323c;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:19px;letter-spacing:.3px}
+.brand small{display:block;font-size:11px;font-weight:600;color:#98a4b3;letter-spacing:.6px;text-transform:uppercase;margin-top:-2px}
+.brand span{color:#f59e0b}
+nav{display:flex;gap:6px;align-items:center;margin-left:auto;flex-wrap:wrap}
+nav button{
+  background:rgba(255,255,255,.04);border:1px solid #353e4b;color:#eef1f5;
+  padding:9px 13px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;font-weight:700;min-height:40px;
+}
+nav button.on{background:#f59e0b;border-color:#f59e0b;color:#111418}
+nav button:hover:not(.on){border-color:#f59e0b;color:#f59e0b}
+
+main{max-width:1220px;margin:18px auto;padding:0 16px 48px}
+.welcome-banner{
+  background:linear-gradient(135deg,#1d232b 0%,#262d36 100%);
+  border:1px solid #3a424e;border-left:5px solid #f59e0b;color:#fff;
+  border-radius:12px;padding:14px 18px;margin-bottom:16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  box-shadow:0 4px 16px rgba(0,0,0,.18);
+}
+.welcome-banner .hi{font-size:19px;font-weight:800;letter-spacing:.2px}
+.welcome-banner .sub{font-size:13px;color:#cbd5e1}
+
+.card{
+  background:var(--card);border:1px solid var(--bd);border-radius:12px;
+  padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(0,0,0,.08);
+}
+.card-accent{border-top:3px solid var(--ac)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.full{grid-column:1/-1}
+@media(max-width:780px){
+  .grid,.grid-3{grid-template-columns:1fr}
+  header{padding:12px 14px}
+  nav{margin-left:0;width:100%}
+  nav button{flex:1 1 auto;text-align:center}
+}
+h2{margin:0 0 12px;font-size:18px;display:flex;align-items:center;gap:8px}
+h3{margin:0 0 10px;font-size:15px;color:var(--ac);text-transform:uppercase;letter-spacing:.4px}
+label{display:block;font-weight:700;font-size:13px;margin-bottom:5px}
+input,textarea,select{
+  width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:8px;
+  background:var(--card2);color:var(--tx);font:inherit;min-height:44px;
+}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--ac)}
+.btn{
+  background:var(--ac);color:var(--ac-tx);border:0;padding:11px 18px;border-radius:8px;
+  font:inherit;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;
+  justify-content:center;gap:6px;min-height:44px;
+}
+.btn:hover{background:var(--ac2);color:#fff}
+.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--bd);font-weight:700}
+.btn.sec:hover{border-color:var(--ac);color:var(--ac);background:var(--card2)}
+.btn.sec.active{background:var(--ac);color:#111418;border-color:var(--ac)}
+.btn.danger{background:var(--er);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.mu{color:var(--mu);font-size:13px}
+.err{background:var(--erbg);color:var(--er);padding:10px 12px;border-radius:8px;margin-top:10px;font-weight:700;font-size:14px}
+.okm{color:var(--ok);font-weight:700;margin-top:10px}
+.hide{display:none!important}
+
+/* Login */
+#v-login{
+  position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:16px;
+  background-color:#111418;
+  background-image:
+    linear-gradient(rgba(245,158,11,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(245,158,11,.06) 1px,transparent 1px);
+  background-size:28px 28px;
+}
+.login-box{
+  background:#1a1f26;border:1px solid #353e4b;border-radius:14px;overflow:hidden;
+  width:100%;max-width:410px;color:#f0f3f7;box-shadow:0 18px 46px rgba(0,0,0,.55);
+}
+.login-inner{padding:28px}
+.login-welcome{
+  background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.4);color:#fde68a;
+  padding:10px 12px;border-radius:8px;font-weight:800;font-size:16px;text-align:center;margin:14px 0 18px;
+}
+.login-box input{background:#111418;border-color:#353e4b;color:#f0f3f7;margin-bottom:12px}
+
+/* Upload & Áudio */
+.dropzone{
+  border:2px dashed var(--bd);border-radius:12px;padding:22px;text-align:center;
+  background:var(--card2);cursor:pointer;transition:border-color .2s;
+}
+.dropzone:hover{border-color:var(--ac)}
+.file-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.file-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:var(--card2);border:1px solid var(--bd);padding:9px 12px;border-radius:8px;font-size:13px;
+}
+.file-item button{background:none;border:0;color:var(--er);font-weight:900;cursor:pointer;font-size:18px}
+.rec-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.rec-dot{width:10px;height:10px;border-radius:50%;background:var(--er);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+/* Visualizador 3D */
+.viewer-wrap{
+  position:relative;width:100%;height:460px;border-radius:10px;overflow:hidden;
+  border:1px solid var(--bd);background:#1b222c;margin-top:10px;
+}
+.viewer-wrap.fullscreen{
+  position:fixed;inset:0;width:100vw;height:100vh;z-index:900;border-radius:0;margin:0;border:0;
+}
+.viewer-wrap canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+.viewer-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.viewer-toolbar .btn{padding:7px 12px;min-height:36px;font-size:12px}
+.viewer-hint{
+  position:absolute;bottom:10px;left:12px;background:rgba(15,18,24,.78);color:#e2e8f0;
+  font-size:12px;padding:5px 10px;border-radius:6px;pointer-events:none;border:1px solid rgba(255,255,255,.12);
+}
+.viewer-exit-fs{
+  display:none;position:absolute;top:12px;right:12px;z-index:5;
+}
+.viewer-wrap.fullscreen .viewer-exit-fs{display:inline-flex}
+.legend-3d{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-top:8px}
+.legend-3d span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+/* KPIs & Tabelas */
+.kpi{background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:14px;text-align:center}
+.kpi .lbl{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+.kpi .val{font-size:22px;font-weight:900;margin-top:4px}
+.kpi.hl{border:2px solid var(--ac)}.kpi.hl .val{color:var(--ac)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{color:var(--mu);font-weight:700;white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;background:var(--card2);border:1px solid var(--bd)}
+.tag.alta{color:var(--ok);border-color:var(--ok)}.tag.media{color:var(--ac);border-color:var(--ac)}.tag.est{color:var(--er);border-color:var(--er)}
+ul.clean{margin:6px 0 0;padding-left:18px}ul.clean li{margin-bottom:4px}
+
+/* Chat */
+.chat-box{
+  max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;
+  padding:12px;background:var(--card2);border:1px solid var(--bd);border-radius:10px;margin-bottom:12px;
+}
+.msg{max-width:86%;padding:10px 14px;border-radius:10px;font-size:14px;line-height:1.45;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:var(--ac);color:#111418;font-weight:600}
+.msg.model{align-self:flex-start;background:var(--card);border:1px solid var(--bd);color:var(--tx)}
+.chat-input-row{display:flex;gap:8px;align-items:flex-end}
+.chat-input-row textarea{min-height:48px;max-height:130px;resize:vertical}
+
+@media print{
+  body{background:#fff!important;color:#000!important;background-image:none!important}
+  .hazard-bar,header,.welcome-banner,.no-print,#v-novo,#v-planta3d,#v-config,#chat-card{display:none!important}
+  main{max-width:100%;margin:0;padding:0}
+  .card{border:1px solid #bbb;box-shadow:none;break-inside:avoid}
+  .kpi,.kpi.hl{border:1px solid #aaa;background:#f5f5f5!important}
+  .kpi .val,.kpi.hl .val,h3{color:#000!important}
+}
+</style>
+</head>
+<body>
+
+<!-- TELA DE LOGIN -->
+<div id="v-login">
+  <div class="login-box">
+    <div class="hazard-bar"></div>
+    <div class="login-inner">
+      <div class="brand" style="justify-content:center">
+        <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M8 24C8 15.7 13.4 9 20 9C26.6 9 32 15.7 32 24H8Z" fill="#f59e0b"/>
+          <rect x="17" y="7" width="6" height="17" rx="2" fill="#d97706"/>
+          <rect x="5" y="24" width="30" height="4.5" rx="2" fill="#fbbf24"/>
+          <path d="M12 31H28" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div>
+          Mestre <span>IA</span>
+          <small>Construção Civil &amp; Projetos</small>
+        </div>
+      </div>
+
+      <div class="login-welcome">👷 Bem-vindo, Adriano Trindade</div>
+
+      <input type="email" id="lg-email" placeholder="E-mail de acesso" autocomplete="username">
+      <input type="password" id="lg-pass" placeholder="Senha" autocomplete="current-password">
+      <button class="btn" id="btn-login" style="width:100%">Entrar no Sistema</button>
+      <div id="lg-err"></div>
+    </div>
+  </div>
+</div>
+
+<!-- APP PRINCIPAL -->
+<div id="app" class="hide">
+  <div class="hazard-bar"></div>
+  <header>
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M8 24C8 15.7 13.4 9 20 9C26.6 9 32 15.7 32 24H8Z" fill="#f59e0b"/>
+        <rect x="17" y="7" width="6" height="17" rx="2" fill="#d97706"/>
+        <rect x="5" y="24" width="30" height="4.5" rx="2" fill="#fbbf24"/>
+      </svg>
+      <div>
+        Mestre <span>IA</span>
+        <small>Obras • Orçamentos • 3D</small>
+      </div>
+    </div>
+    <nav>
+      <button id="t-novo" class="on">Novo Orçamento</button>
+      <button id="t-orc">Orçamento &amp; Chat</button>
+      <button id="t-planta3d">Planta 2D → 3D</button>
+      <button id="t-config">Preços &amp; Histórico</button>
+      <button id="t-theme" title="Alternar Modo Concreto / Modo Sol">☀️</button>
+      <button id="btn-logout" style="border-color:#7f1d1d;color:#fca5a5">Sair</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- MENSAGEM FIXA SEMPRE AO ACESSAR -->
+    <div class="welcome-banner">
+      <div>
+        <div class="hi">👷 Bem-vindo, Adriano Trindade</div>
+        <div class="sub">Central de leitura de projetos, orçamentos por áudio/print e visualização de planta em 3D.</div>
+      </div>
+      <div style="font-size:12px;color:#fbbf24;font-weight:700" id="today-date"></div>
+    </div>
+
+    <!-- ABA 1: NOVO ORÇAMENTO -->
+    <section id="v-novo">
+      <div class="card card-accent">
+        <h2>📐 Novo Orçamento / Análise de Projeto</h2>
+        <p class="mu" style="margin-top:-6px">Anexe plantas baixas (PDF ou imagem), prints de WhatsApp, fotos da obra e/ou áudios — a IA lê tudo, calcula valores, prazo, ferramentas e monta a planta 3D quando houver medidas.</p>
+
+        <div class="grid" style="margin-top:16px">
+          <div>
+            <label>Cliente ou obra (opcional)</label>
+            <input id="n-cliente" placeholder="Ex: Reforma Cozinha — Sr. João">
+          </div>
+          <div>
+            <label>Observações extras (opcional)</label>
+            <input id="n-obs" placeholder="Ex: Só mão de obra / incluir retirada de entulho">
+          </div>
+        </div>
+
+        <div style="margin-top:16px">
+          <div class="dropzone" onclick="$('n-files').click()">
+            <strong>📎 Toque para anexar arquivos da obra</strong>
+            <div class="mu" style="margin-top:4px">PDF de planta, fotos, prints de conversas ou áudios (.ogg, .opus, .mp3, .m4a, .wav)</div>
+          </div>
+          <input type="file" id="n-files" class="hide" multiple accept=".pdf,image/*,audio/*,.opus,.ogg,.m4a,.mp3,.wav">
+
+          <div class="rec-bar">
+            <button type="button" class="btn sec" id="btn-rec">🎙️ Gravar áudio agora</button>
+            <span id="rec-status" class="mu hide"><span class="rec-dot" style="display:inline-block;margin-right:6px"></span>Gravando: <b id="rec-timer">00:00</b></span>
+          </div>
+          <div id="file-list" class="file-list"></div>
+        </div>
+
+        <div style="margin-top:20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <button class="btn" id="btn-gerar">⚙️ Analisar e Gerar Orçamento</button>
+          <span id="gen-status" class="mu"></span>
+        </div>
+        <div id="n-err"></div>
+      </div>
+    </section>
+
+    <!-- ABA 2: ORÇAMENTO + 3D + CHAT -->
+    <section id="v-orc" class="hide">
+      <div id="orc-empty" class="card">
+        <p class="mu" style="margin:0">Nenhum orçamento selecionado. Crie um na aba <strong>Novo Orçamento</strong> ou abra um salvo em <strong>Preços &amp; Histórico</strong>.</p>
+      </div>
+
+      <div id="orc-view" class="hide">
+        <div class="card card-accent">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+            <div>
+              <h2 id="o-titulo" style="margin-bottom:4px"></h2>
+              <div class="mu" id="o-meta"></div>
+            </div>
+            <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">
+              <select id="o-status" style="width:auto;min-height:40px;padding:6px 10px">
+                <option value="Rascunho">Rascunho</option>
+                <option value="Enviado">Enviado</option>
+                <option value="Aprovado">Aprovado</option>
+                <option value="Recusado">Recusado</option>
+              </select>
+              <button class="btn sec" id="btn-wpp">📲 Copiar WhatsApp</button>
+              <button class="btn sec" id="btn-print">🖨️ Imprimir / PDF</button>
+            </div>
+          </div>
+
+          <p id="o-resumo" style="margin:14px 0"></p>
+          <div class="grid-3">
+            <div class="kpi hl"><div class="lbl">Só Mão de Obra</div><div class="val" id="o-mo">R$ 0</div></div>
+            <div class="kpi"><div class="lbl">Pacote c/ Material (est.)</div><div class="val" id="o-total">R$ 0</div></div>
+            <div class="kpi"><div class="lbl">Prazo Estimado</div><div class="val" id="o-prazo">—</div></div>
+          </div>
+          <div class="mu" id="o-prazo-obs" style="margin-top:8px"></div>
+        </div>
+
+        <!-- CARD 3D DENTRO DO ORÇAMENTO -->
+        <div class="card no-print" id="o-3d-card">
+          <h3>🧊 Visualização 3D da Planta (Conceitual)</h3>
+          <p class="mu" id="o-3d-obs" style="margin-top:-4px"></p>
+          <div class="viewer-toolbar">
+            <button class="btn sec" data-v3d="iso" data-target="o">Isométrica</button>
+            <button class="btn sec" data-v3d="top" data-target="o">Topo (2D)</button>
+            <button class="btn sec" data-v3d="front" data-target="o">Frontal</button>
+            <button class="btn sec active" id="o-cut-btn">Corte 1,25m</button>
+            <button class="btn sec" id="o-xray-btn">Raio-X</button>
+            <button class="btn sec" data-v3d="fs" data-target="o">Tela cheia</button>
+          </div>
+          <div class="viewer-wrap" id="o-3d-box">
+            <button class="btn sec viewer-exit-fs" data-v3d="exitfs" data-target="o">✕ Sair tela cheia</button>
+            <div class="viewer-hint">Arraste para girar • Role/pinça para zoom • Botão direito para mover</div>
+          </div>
+          <div class="legend-3d">
+            <span><i class="sw" style="background:#cbd5e1"></i>Parede</span>
+            <span><i class="sw" style="background:#b45309"></i>Porta</span>
+            <span><i class="sw" style="background:#38bdf8"></i>Janela</span>
+            <span>Visualização ilustrativa para facilitar leitura da obra.</span>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <h3>💰 Composição Financeira</h3>
+            <div id="o-financeiro" class="tw"></div>
+            <p class="mu" id="o-criterios" style="margin-top:10px;margin-bottom:0"></p>
+          </div>
+          <div class="card">
+            <h3>📏 Medidas e Dados Extraídos</h3>
+            <div id="o-medicoes" class="tw"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📅 Etapas e Tempo de Execução</h3>
+          <div id="o-etapas" class="tw"></div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <h3>🧱 Materiais Estimados (c/ perda)</h3>
+            <div id="o-materiais" class="tw"></div>
+          </div>
+          <div class="card">
+            <h3>🛠️ Ferramentas e EPIs Necessários</h3>
+            <div id="o-ferramentas" class="tw"></div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <h3>⚠️ Alertas e Premissas</h3>
+            <ul id="o-alertas" class="clean"></ul>
+          </div>
+          <div class="card">
+            <h3>❓ Perguntas p/ Confirmar c/ Cliente</h3>
+            <ul id="o-perguntas" class="clean"></ul>
+          </div>
+        </div>
+
+        <div class="card no-print">
+          <h3>📲 Texto Pronto para WhatsApp</h3>
+          <textarea id="o-wpp-txt" rows="7"></textarea>
+        </div>
+
+        <div class="card no-print" id="chat-card">
+          <h3>💬 Chat Técnico sobre este Serviço</h3>
+          <p class="mu" style="margin-top:-4px">Tire dúvidas sobre medidas da planta, trocas de material, prazo ou peça ajustes no orçamento.</p>
+          <div id="chat-box" class="chat-box"></div>
+          <div class="chat-input-row">
+            <textarea id="chat-in" placeholder="Ex: Se trocar porcelanato por vinílico, quanto muda no prazo e no valor?"></textarea>
+            <button class="btn" id="btn-chat-send">Enviar</button>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:400;font-size:13px;cursor:pointer">
+            <input type="checkbox" id="chat-reattach" style="width:auto;min-height:auto">
+            Reenviar anexos originais nesta pergunta (útil para checar um detalhe direto na planta/áudio)
+          </label>
+          <div id="chat-err"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: CONVERSOR DEDICADO PLANTA 2D -> 3D -->
+    <section id="v-planta3d" class="hide">
+      <div class="card card-accent">
+        <h2>🧊 Conversor Planta Baixa 2D → 3D</h2>
+        <p class="mu" style="margin-top:-6px">Envie uma planta baixa em PDF ou imagem (ou descreva medidas de cômodos) para gerar um modelo 3D navegável — apenas para facilitar a visualização da obra.</p>
+
+        <div class="grid" style="margin-top:12px">
+          <div>
+            <div class="dropzone" onclick="$('p3d-file').click()" style="padding:14px">
+              <strong>📎 Anexar Planta 2D (PDF / Imagem)</strong>
+              <div class="mu" id="p3d-file-name">Nenhum arquivo selecionado</div>
+            </div>
+            <input type="file" id="p3d-file" class="hide" accept=".pdf,image/*">
+          </div>
+          <div>
+            <label>Medidas ou notas complementares (opcional)</label>
+            <textarea id="p3d-notes" rows="3" placeholder="Ex: Pé-direito 2,80m. Parede externa de 18cm."></textarea>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="btn" id="btn-gen-3d">🧊 Gerar Maquete 3D</button>
+          <button class="btn sec" id="btn-demo-3d">🏠 Carregar Planta Exemplo (Teste)</button>
+          <span class="mu" id="p3d-status"></span>
+        </div>
+        <div id="p3d-err"></div>
+
+        <div id="p3d-result" class="hide" style="margin-top:18px">
+          <h3 id="p3d-title" style="margin-bottom:4px"></h3>
+          <p class="mu" id="p3d-obs" style="margin-top:0"></p>
+          <div class="viewer-toolbar">
+            <button class="btn sec" data-v3d="iso" data-target="s">Isométrica</button>
+            <button class="btn sec" data-v3d="top" data-target="s">Topo (2D)</button>
+            <button class="btn sec" data-v3d="front" data-target="s">Frontal</button>
+            <button class="btn sec active" id="s-cut-btn">Corte 1,25m</button>
+            <button class="btn sec" id="s-xray-btn">Raio-X</button>
+            <button class="btn sec" data-v3d="fs" data-target="s">Tela cheia</button>
+          </div>
+          <div class="viewer-wrap" id="s-3d-box">
+            <button class="btn sec viewer-exit-fs" data-v3d="exitfs" data-target="s">✕ Sair tela cheia</button>
+            <div class="viewer-hint">Arraste para girar • Role/pinça para zoom • Botão direito para mover</div>
+          </div>
+          <div class="legend-3d">
+            <span><i class="sw" style="background:#cbd5e1"></i>Parede</span>
+            <span><i class="sw" style="background:#b45309"></i>Porta</span>
+            <span><i class="sw" style="background:#38bdf8"></i>Janela</span>
+            <span id="p3d-dims"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: TABELA DE PREÇOS & HISTÓRICO -->
+    <section id="v-config" class="hide">
+      <div class="card card-accent">
+        <h2>📋 Histórico de Orçamentos Salvos</h2>
+        <div id="hist-list" class="tw"><span class="mu">Carregando...</span></div>
+      </div>
+
+      <div class="card">
+        <h2>💲 Tabela de Preços de Referência (R$)</h2>
+        <p class="mu" style="margin-top:-6px">A IA usa exatamente esses valores como base de mão de obra, perda e margem.</p>
+        <div class="grid-3">
+          <div><label>Diária Pedreiro</label><input type="number" step="1" id="p-diaria-ped"></div>
+          <div><label>Diária Servente</label><input type="number" step="1" id="p-diaria-serv"></div>
+          <div><label>Alvenaria (m²)</label><input type="number" step="1" id="p-alv"></div>
+          <div><label>Reboco (m²)</label><input type="number" step="1" id="p-reb"></div>
+          <div><label>Contrapiso (m²)</label><input type="number" step="1" id="p-con"></div>
+          <div><label>Porcelanato (m²)</label><input type="number" step="1" id="p-porc"></div>
+          <div><label>Cerâmica comum (m²)</label><input type="number" step="1" id="p-cer"></div>
+          <div><label>Pintura (m²)</label><input type="number" step="1" id="p-pint"></div>
+          <div><label>Perda material (%)</label><input type="number" step="1" id="p-perda"></div>
+          <div><label>Margem imprevisto (%)</label><input type="number" step="1" id="p-margem"></div>
+          <div style="grid-column:span 2"><label>Cidade de referência</label><input id="p-cidade"></div>
+          <div class="full"><label>Observações padrão das propostas</label><textarea id="p-obs" rows="2"></textarea></div>
+        </div>
+        <button class="btn" id="btn-save-precos" style="margin-top:14px">Salvar Tabela de Preços</button>
+        <div id="p-msg"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MOTOR 3D (THREE.JS) -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const ROOM_COLORS = {
+  sala: 0xd6c7a9, cozinha: 0x94b5b0, quarto: 0xc2b8d6,
+  banheiro: 0x7cb9cc, area: 0x94a3b8, garagem: 0x6b7280,
+  corredor: 0xb8b2a6, outro: 0xa1a1aa
+};
+
+function makeLabelSprite(title, areaTxt) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 160;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(17,20,24,0.82)';
+  ctx.strokeStyle = 'rgba(245,158,11,0.9)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(12, 16, 488, 128, 22);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 42px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(String(title || '').slice(0, 20), 256, 72);
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 34px system-ui, sans-serif';
+  ctx.fillText(areaTxt, 256, 120);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(2.4, 0.75, 1);
+  sp.renderOrder = 10;
+  return sp;
+}
+
+class FloorplanViewer {
+  constructor(container) {
+    this.container = container;
+    this.cutMode = true;
+    this.xray = false;
+    this.model = null;
+    this.center = { x: 0, z: 0, size: 10 };
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x1b222c);
+
+    this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.container.appendChild(this.renderer.domElement);
+
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
+
+    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x334155, 1.15);
+    const dir = new THREE.DirectionalLight(0xffffff, 1.1);
+    dir.position.set(16, 26, 18);
+    const fill = new THREE.DirectionalLight(0xfde68a, 0.35);
+    fill.position.set(-14, 10, -14);
+    this.scene.add(hemi, dir, fill);
+
+    this.root = new THREE.Group();
+    this.scene.add(this.root);
+
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(container);
+    this.resize();
+    this.animate = this.animate.bind(this);
+    this.raf = requestAnimationFrame(this.animate);
+  }
+
+  resize() {
+    const w = this.container.clientWidth || 300;
+    const h = this.container.clientHeight || 300;
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+  }
+
+  animate() {
+    this.raf = requestAnimationFrame(this.animate);
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  clearRoot() {
+    while (this.root.children.length) {
+      const obj = this.root.children.pop();
+      obj.traverse?.(n => {
+        n.geometry?.dispose?.();
+        if (n.material) {
+          if (Array.isArray(n.material)) n.material.forEach(m => { m.map?.dispose?.(); m.dispose?.(); });
+          else { n.material.map?.dispose?.(); n.material.dispose?.(); }
+        }
+      });
+    }
+  }
+
+  setModel(model, resetCam = true) {
+    this.model = model;
+    this.clearRoot();
+    if (!model) return;
+
+    const rooms = Array.isArray(model.comodos) ? model.comodos : [];
+    const walls = Array.isArray(model.paredes) ? model.paredes : [];
+    const wTotal = Number(model.largura_total_m) || 10;
+    const dTotal = Number(model.profundidade_total_m) || 10;
+
+    // Calcula centro real para manter a câmera travada no meio
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    rooms.forEach(r => {
+      const rx = Number(r.x) || 0, rz = Number(r.z) || 0;
+      const rw = Number(r.largura_m) || 0, rd = Number(r.profundidade_m) || 0;
+      minX = Math.min(minX, rx - rw / 2); maxX = Math.max(maxX, rx + rw / 2);
+      minZ = Math.min(minZ, rz - rd / 2); maxZ = Math.max(maxZ, rz + rd / 2);
+    });
+    walls.forEach(w => {
+      minX = Math.min(minX, Number(w.x1) || 0, Number(w.x2) || 0);
+      maxX = Math.max(maxX, Number(w.x1) || 0, Number(w.x2) || 0);
+      minZ = Math.min(minZ, Number(w.z1) || 0, Number(w.z2) || 0);
+      maxZ = Math.max(maxZ, Number(w.z1) || 0, Number(w.z2) || 0);
+    });
+    if (!isFinite(minX)) { minX = 0; maxX = wTotal; minZ = 0; maxZ = dTotal; }
+    const cx = (minX + maxX) / 2;
+    const cz = (minZ + maxZ) / 2;
+    const span = Math.max(maxX - minX, maxZ - minZ, 6);
+    this.center = { x: 0, z: 0, size: span };
+
+    // Grade de referência no chão
+    const gridSize = Math.ceil(span * 1.8);
+    const grid = new THREE.GridHelper(gridSize, gridSize, 0xf59e0b, 0x334155);
+    grid.position.y = -0.08;
+    this.root.add(grid);
+
+    // Base/contrapiso
+    const slabW = (maxX - minX) + 0.6;
+    const slabD = (maxZ - minZ) + 0.6;
+    const slabGeo = new THREE.BoxGeometry(slabW, 0.08, slabD);
+    const slabMat = new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.9 });
+    const slab = new THREE.Mesh(slabGeo, slabMat);
+    slab.position.set(0, -0.04, 0);
+    this.root.add(slab);
+
+    // Cômodos (pisos coloridos + rótulo)
+    rooms.forEach(r => {
+      const rw = Math.max(0.2, Number(r.largura_m) || 1);
+      const rd = Math.max(0.2, Number(r.profundidade_m) || 1);
+      const tipoKey = String(r.tipo || 'outro').toLowerCase();
+      const color = ROOM_COLORS[Object.keys(ROOM_COLORS).find(k => tipoKey.includes(k))] || ROOM_COLORS.outro;
+      const floorGeo = new THREE.BoxGeometry(rw, 0.03, rd);
+      const floorMat = new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.position.set((Number(r.x) || 0) - cx, 0.015, (Number(r.z) || 0) - cz);
+      this.root.add(floor);
+
+      const areaVal = Number(r.area_m2) || (rw * rd);
+      const label = makeLabelSprite(r.nome || 'Ambiente', `${areaVal.toFixed(1)} m²`);
+      label.position.set((Number(r.x) || 0) - cx, this.cutMode ? 1.55 : 0.7, (Number(r.z) || 0) - cz);
+      this.root.add(label);
+    });
+
+    // Materiais das paredes, portas e janelas
+    const extMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0, roughness: 0.85, transparent: this.xray, opacity: this.xray ? 0.35 : 1
+    });
+    const intMat = new THREE.MeshStandardMaterial({
+      color: 0xcbd5e1, roughness: 0.88, transparent: this.xray, opacity: this.xray ? 0.32 : 1
+    });
+    const edgeMat = new THREE.LineBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.45 });
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.55, transparent: true, opacity: 0.92 });
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8, roughness: 0.15, metalness: 0.25, transparent: true, opacity: 0.55
+    });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+
+    const addBox = (parent, w, h, d, px, py, pz, mat, drawEdges = false) => {
+      if (w < 0.01 || h < 0.01 || d < 0.01) return;
+      const g = new THREE.BoxGeometry(w, h, d);
+      const m = new THREE.Mesh(g, mat);
+      m.position.set(px, py, pz);
+      parent.add(m);
+      if (drawEdges) parent.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeMat).translateX(px).translateY(py).translateZ(pz));
+    };
+
+    // Paredes com recortes reais para portas, janelas e vãos
+    walls.forEach(w => {
+      const x1 = (Number(w.x1) || 0) - cx;
+      const z1 = (Number(w.z1) || 0) - cz;
+      const x2 = (Number(w.x2) || 0) - cx;
+      const z2 = (Number(w.z2) || 0) - cz;
+      const dx = x2 - x1, dz = z2 - z1;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.05) return;
+
+      const rawH = Number(w.altura_m) || Number(model.pe_direito_padrao_m) || 2.8;
+      const wallH = this.cutMode ? Math.min(rawH, 1.25) : rawH;
+      const t = Math.max(0.08, Math.min(0.45, Number(w.espessura_m) || 0.15));
+      const mat = String(w.tipo || '').toLowerCase().includes('ext') ? extMat : intMat;
+
+      const grp = new THREE.Group();
+      grp.position.set(x1, 0, z1);
+      grp.rotation.y = -Math.atan2(dz, dx);
+
+      const ops = (Array.isArray(w.aberturas) ? w.aberturas : [])
+        .map(o => ({
+          tipo: String(o.tipo || 'porta').toLowerCase(),
+          d: Math.max(0, Number(o.distancia_inicio_m) || 0),
+          larg: Math.max(0.3, Number(o.largura_m) || 0.8),
+          alt: Math.max(0.2, Number(o.altura_m) || (String(o.tipo || '').includes('jan') ? 1.2 : 2.1)),
+          peit: Math.max(0, Number(o.peitoril_m) || 0),
+        }))
+        .sort((a, b) => a.d - b.d);
+
+      let cursor = 0;
+      for (const op of ops) {
+        const s = Math.max(cursor, Math.min(len, op.d));
+        const e = Math.max(s, Math.min(len, s + op.larg));
+        if (s - cursor > 0.02) {
+          addBox(grp, s - cursor, wallH, t, cursor + (s - cursor) / 2, wallH / 2, 0, mat, true);
+        }
+        const ow = e - s;
+        if (ow > 0.05) {
+          const sill = Math.min(wallH, op.peit);
+          const top
