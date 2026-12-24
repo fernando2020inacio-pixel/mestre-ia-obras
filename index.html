@@ -4,12 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Mestre IA — Construção Civil | Adriano Trindade</title>
-<script src="[https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2](https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2)"></script>
+<script>
+// =====================================================
+// COLE SUA CHAVE sb_publishable_... NA LINHA 12 (NUNCA sb_secret_...)
+// =====================================================
+window.SUPABASE_URL = 'https://zqmxoptytvckjsjsrprt.supabase.co';
+window.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_aRotJQmeVFBba4PJc3ojig_JADb9v3D';
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="importmap">
 {
   "imports": {
-    "three": "[https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js](https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js)",
-    "three/addons/": "[https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/](https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/)"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
   }
 }
 </script>
@@ -139,7 +146,7 @@ ul.clean{margin:6px 0 0;padding-left:18px}ul.clean li{margin-bottom:4px}
 
       <div id="login-cfg-warn" class="err hide" style="margin-bottom:14px"></div>
 
-      <form id="login-form" style="margin-top:16px">
+      <form id="login-form" method="post" action="javascript:void(0)" onsubmit="return false;" style="margin-top:16px">
         <div style="margin-bottom:12px">
           <label for="l-user">Login</label>
           <input id="l-user" name="username" autocomplete="username" placeholder="Digite seu login" required>
@@ -571,16 +578,8 @@ window.Planta3D = {
 };
 </script>
 
-<!-- LÓGICA PRINCIPAL DO APP (LOGIN VIA SUPABASE AUTH + LEMBRAR SESSÃO) -->
+<!-- LÓGICA PRINCIPAL DO APP -->
 <script>
-// =====================================================
-// 1. CONFIRA A URL (já preenchida pelo ID do seu vídeo)
-// 2. COLE A CHAVE sb_publishable_... (NUNCA sb_secret_...)
-// =====================================================
-const SUPABASE_URL = 'https://zqmxoptytvckjsjsrprt.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_aRotJQmeVFBba4PJc3ojig_JADb9v3D';
-
-// Mapeia "Trindade 2026" para a conta interna no Supabase Auth (nenhuma senha fica no HTML)
 const LOGIN_ALIAS = {
   'trindade 2026': 'trindade2026@mestreia.app',
   'trindade2026': 'trindade2026@mestreia.app',
@@ -608,25 +607,34 @@ const authStorage = {
   }
 };
 
-const CLEAN_URL = SUPABASE_URL.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
-const CLEAN_KEY = SUPABASE_PUBLISHABLE_KEY.trim();
+const CLEAN_URL = String(window.SUPABASE_URL || '').trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+const CLEAN_KEY = String(window.SUPABASE_PUBLISHABLE_KEY || '').trim();
 const IS_SECRET_KEY = CLEAN_KEY.startsWith('sb_secret_');
+const HAS_SDK = typeof window.supabase !== 'undefined' && typeof window.supabase.createClient === 'function';
 const CONFIGURED =
   !IS_SECRET_KEY &&
   /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(CLEAN_URL) &&
   (CLEAN_KEY.startsWith('sb_publishable_') || CLEAN_KEY.startsWith('eyJ')) &&
   !CLEAN_KEY.includes('COLE_AQUI');
 
-const db = CONFIGURED
-  ? supabase.createClient(CLEAN_URL, CLEAN_KEY, {
+let db = null;
+let sdkInitErr = '';
+if (!HAS_SDK) {
+  sdkInitErr = 'Não foi possível carregar a biblioteca do Supabase (cdn.jsdelivr.net). Verifique se alguma extensão ou rede está bloqueando.';
+} else if (CONFIGURED) {
+  try {
+    db = window.supabase.createClient(CLEAN_URL, CLEAN_KEY, {
       auth: {
         storage: authStorage,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false
       }
-    })
-  : null;
+    });
+  } catch (err) {
+    sdkInitErr = 'Erro ao conectar no Supabase: ' + err.message;
+  }
+}
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
@@ -636,8 +644,9 @@ let currentUser = null, selectedFiles = [], p3dFile = null, currentOrc = null;
 let mediaRecorder = null, recChunks = [], recTimerInt = null, recSeconds = 0;
 
 function requireDb() {
-  if (IS_SECRET_KEY) throw new Error('Você colou a chave SECRET (sb_secret_...). Troque pela chave PUBLISHABLE (sb_publishable_...) no index.html.');
-  if (!db) throw new Error('Cole sua chave sb_publishable_... e confira a SUPABASE_URL no arquivo index.html.');
+  if (IS_SECRET_KEY) throw new Error('Você colou a chave SECRET (sb_secret_...). Troque pela chave PUBLISHABLE (sb_publishable_...) na linha 12 do index.html.');
+  if (sdkInitErr) throw new Error(sdkInitErr);
+  if (!db) throw new Error('Cole sua chave sb_publishable_... na linha 12 do arquivo index.html.');
   return db;
 }
 
@@ -674,10 +683,13 @@ function showLogin() {
 $('today-date').textContent = new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
 
 if (IS_SECRET_KEY) {
-  $('login-cfg-warn').textContent = '⚠️ ERRO DE SEGURANÇA: você colou a chave SECRET (sb_secret_...). Troque imediatamente pela chave PUBLISHABLE (sb_publishable_...) no index.html.';
+  $('login-cfg-warn').textContent = '⚠️ ERRO DE SEGURANÇA: você colou a chave SECRET (sb_secret_...). Troque imediatamente pela chave PUBLISHABLE (sb_publishable_...) na linha 12 do index.html.';
+  $('login-cfg-warn').classList.remove('hide');
+} else if (sdkInitErr) {
+  $('login-cfg-warn').textContent = '⚠️ ' + sdkInitErr;
   $('login-cfg-warn').classList.remove('hide');
 } else if (!CONFIGURED) {
-  $('login-cfg-warn').textContent = '⚠️ Falta colar sua chave sb_publishable_... em SUPABASE_PUBLISHABLE_KEY no arquivo index.html.';
+  $('login-cfg-warn').textContent = '⚠️ Falta colar sua chave sb_publishable_... na linha 12 do arquivo index.html.';
   $('login-cfg-warn').classList.remove('hide');
 }
 
@@ -698,23 +710,21 @@ $('btn-toggle-pw').onclick = () => {
 $('login-form').onsubmit = async e => {
   e.preventDefault();
   $('l-err').innerHTML = '';
+  $('btn-login').disabled = true;
+  $('btn-login').textContent = 'Entrando...';
   try {
     const client = requireDb();
     const rawLogin = $('l-user').value.trim();
     const email = resolveLoginEmail(rawLogin);
     const password = $('l-pass').value;
     if (!email || !password) {
-      $('l-err').innerHTML = '<div class="err">Login ou senha inválidos.</div>';
-      return;
+      throw new Error('Login ou senha inválidos.');
     }
 
     const remember = $('l-remember').checked;
     localStorage.setItem(REMEMBER_KEY, remember ? '1' : '0');
     if (remember) localStorage.setItem(LAST_LOGIN_KEY, rawLogin);
     else localStorage.removeItem(LAST_LOGIN_KEY);
-
-    $('btn-login').disabled = true;
-    $('btn-login').textContent = 'Entrando...';
 
     const { data, error } = await client.auth.signInWithPassword({ email, password });
     if (error) {
@@ -726,9 +736,11 @@ $('login-form').onsubmit = async e => {
     enterApp(data.user);
   } catch (err) {
     $('l-err').innerHTML = `<div class="err">${esc(err.message)}</div>`;
+  } finally {
+    $('btn-login').disabled = false;
+    $('btn-login').textContent = '🔐 Entrar no Sistema';
   }
-  $('btn-login').disabled = false;
-  $('btn-login').textContent = '🔐 Entrar no Sistema';
+  return false;
 };
 
 $('t-logout').onclick = async () => {
@@ -781,16 +793,26 @@ async function invokeFn(body) {
   return data;
 }
 
-window.addEventListener('DOMContentLoaded', async () => {
+async function initApp() {
   showLogin();
   if (!db) return;
-  db.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_OUT') showLogin();
-    else if (session?.user) enterApp(session.user);
-  });
-  const { data: { session } } = await db.auth.getSession();
-  if (session?.user) enterApp(session.user);
-});
+  try {
+    db.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') showLogin();
+      else if (session?.user) enterApp(session.user);
+    });
+    const { data: { session }, error } = await db.auth.getSession();
+    if (error) {
+      $('l-err').innerHTML = `<div class="err">Erro ao checar sessão: ${esc(error.message)}</div>`;
+      return;
+    }
+    if (session?.user) enterApp(session.user);
+  } catch (err) {
+    $('l-err').innerHTML = `<div class="err">Erro de conexão: ${esc(err.message)}</div>`;
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+else initApp();
 
 $('n-files').onchange = e => {
   for (const f of Array.from(e.target.files)) selectedFiles.push(f);
