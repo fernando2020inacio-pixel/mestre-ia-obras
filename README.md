@@ -577,8 +577,8 @@ window.Planta3D = {
 // 1. CONFIRA A URL (já preenchida pelo ID do seu vídeo)
 // 2. COLE A CHAVE sb_publishable_... (NUNCA sb_secret_...)
 // =====================================================
-const SUPABASE_URL = '[https://zgrsuoptyvjtdcjpzqrt.supabase.co](https://zgrsuoptyvjtdcjpzqrt.supabase.co)';
-const SUPABASE_PUBLISHABLE_KEY = 'https://zqmxoptytvckjsjsrprt.supabase.co';
+const SUPABASE_URL = 'https://zqmxoptytvckjsjsrprt.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_aRotJQmeVFBba4PJc3ojig_JADb9v3D';
 
 // Mapeia "Trindade 2026" para a conta interna no Supabase Auth (nenhuma senha fica no HTML)
 const LOGIN_ALIAS = {
