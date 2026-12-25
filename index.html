@@ -59,6 +59,9 @@ main{max-width:1220px;margin:18px auto;padding:0 16px 48px}
 .welcome-banner .sub{font-size:13px;color:#cbd5e1}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 .card-accent{border-top:3px solid var(--ac)}
+.param-box{margin-top:16px;padding:16px;background:var(--card2);border:1px solid var(--bd);border-radius:10px}
+.param-box h3{margin-bottom:12px}
+.param-box input,.param-box select{background:var(--card)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
 .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .full{grid-column:1/-1}
@@ -213,8 +216,51 @@ ul.clean{margin:6px 0 0;padding-left:18px}ul.clean li{margin-bottom:4px}
         <p class="mu" style="margin-top:-6px">Anexe plantas baixas (PDF ou imagem), prints de WhatsApp, fotos da obra e/ou áudios — a IA lê tudo, calcula valores, prazo, ferramentas e monta a planta 3D quando houver medidas.</p>
 
         <div class="grid" style="margin-top:16px">
-          <div><label>Cliente ou obra (opcional)</label><input id="n-cliente" placeholder="Ex: Reforma Cozinha — Sr. João"></div>
-          <div><label>Observações extras (opcional)</label><input id="n-obs" placeholder="Ex: Só mão de obra / incluir retirada de entulho"></div>
+          <div><label for="n-cliente">Cliente ou obra (opcional)</label><input id="n-cliente" placeholder="Ex: Reforma Cozinha — Sr. João"></div>
+          <div><label for="n-obs">Observações extras (opcional)</label><input id="n-obs" placeholder="Ex: Incluir retirada de entulho / acesso difícil / prazo desejado"></div>
+        </div>
+
+        <div class="param-box">
+          <h3>👷 Equipe &amp; Condições do Orçamento</h3>
+          <div class="grid">
+            <div>
+              <label for="n-pedreiros">Quantidade de pedreiros</label>
+              <input id="n-pedreiros" type="number" min="0" step="1" value="1">
+            </div>
+            <div>
+              <label for="n-serventes">Quantidade de serventes</label>
+              <input id="n-serventes" type="number" min="0" step="1" value="1">
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:14px">
+            <div>
+              <label for="n-pagamento">Tipo de pagamento</label>
+              <select id="n-pagamento">
+                <option value="Diária">Diária</option>
+                <option value="Empreita">Empreita</option>
+              </select>
+            </div>
+            <div>
+              <label for="n-servico">Tipo de serviço</label>
+              <select id="n-servico">
+                <option value="Apenas mão de obra">Apenas mão de obra</option>
+                <option value="Materiais e mão de obra">Materiais e mão de obra</option>
+              </select>
+            </div>
+            <div>
+              <label for="n-locacao">Locação de equipamentos?</label>
+              <select id="n-locacao">
+                <option value="Não">Não</option>
+                <option value="Sim">Sim</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="n-locacao-detalhes-wrap" class="hide" style="margin-top:14px">
+            <label for="n-locacao-detalhes">Quais equipamentos serão locados? (opcional)</label>
+            <input id="n-locacao-detalhes" placeholder="Ex: Betoneira, andaime, martelete, caçamba (deixe em branco para a IA estimar)">
+          </div>
         </div>
 
         <div style="margin-top:16px">
@@ -878,18 +924,62 @@ async function uploadList(files) {
   return uploaded;
 }
 
+$('n-locacao').onchange = () => {
+  const sim = $('n-locacao').value === 'Sim';
+  $('n-locacao-detalhes-wrap').classList.toggle('hide', !sim);
+  if (!sim) $('n-locacao-detalhes').value = '';
+};
+
 $('btn-gerar').onclick = async () => {
   $('n-err').innerHTML = '';
-  const prompt_extra = $('n-obs').value.trim(), cliente_nome = $('n-cliente').value.trim();
-  if (!selectedFiles.length && !prompt_extra) {
+  const obsRaw = $('n-obs').value.trim();
+  const cliente_nome = $('n-cliente').value.trim();
+  if (!selectedFiles.length && !obsRaw) {
     $('n-err').innerHTML = '<div class="err">Anexe pelo menos um projeto, print ou áudio (ou descreva o serviço).</div>'; return;
   }
+
+  const qtdPedreiros = Math.max(0, parseInt($('n-pedreiros').value, 10) || 0);
+  const qtdServentes = Math.max(0, parseInt($('n-serventes').value, 10) || 0);
+  const tipoPagamento = $('n-pagamento').value;
+  const tipoServico = $('n-servico').value;
+  const locacaoEquip = $('n-locacao').value;
+  const locacaoDetalhes = $('n-locacao-detalhes').value.trim();
+
+  const detalhesPagamento = tipoPagamento === 'Diária'
+    ? ' (calcular e apresentar o fechamento com base nas diárias da equipe x prazo estimado)'
+    : ' (calcular e apresentar valor fechado por empreita/escopo)';
+  const detalhesServico = tipoServico === 'Apenas mão de obra'
+    ? ' (destacar o valor somente da mão de obra e deixar materiais apenas como referência estimada para o cliente comprar)'
+    : ' (incluir materiais e mão de obra na proposta final ao cliente)';
+  const detalhesLocacao = locacaoEquip === 'Sim'
+    ? (locacaoDetalhes ? ` (${locacaoDetalhes})` : ' (estime os equipamentos necessários e o custo de locação)')
+    : ' (não incluir custo de locação; considere equipamentos_locacao_brl = 0)';
+
+  const prompt_extra = [
+    'PARÂMETROS DEFINIDOS PARA ESTE ORÇAMENTO (siga obrigatoriamente nos cálculos, prazo, equipe e texto da proposta):',
+    `- Quantidade de pedreiros: ${qtdPedreiros}`,
+    `- Quantidade de serventes: ${qtdServentes}`,
+    `- Tipo de pagamento: ${tipoPagamento}${detalhesPagamento}`,
+    `- Tipo de serviço: ${tipoServico}${detalhesServico}`,
+    `- Locação de equipamentos necessária: ${locacaoEquip}${detalhesLocacao}`
+  ].join('\n') + (obsRaw ? `\n\nObservações extras: ${obsRaw}` : '');
+
   $('btn-gerar').disabled = true; $('gen-status').textContent = 'Enviando arquivos...';
   try {
     const uploaded = await uploadList(selectedFiles);
     $('gen-status').textContent = 'IA lendo projeto, calculando orçamento e montando o 3D...';
     const data = await invokeFn({ action:'gerar_orcamento', arquivos:uploaded, cliente_nome, prompt_extra });
-    selectedFiles = []; renderFiles(); $('n-cliente').value = ''; $('n-obs').value = ''; $('gen-status').textContent = '';
+    selectedFiles = []; renderFiles();
+    $('n-cliente').value = '';
+    $('n-obs').value = '';
+    $('n-pedreiros').value = '1';
+    $('n-serventes').value = '1';
+    $('n-pagamento').value = 'Diária';
+    $('n-servico').value = 'Apenas mão de obra';
+    $('n-locacao').value = 'Não';
+    $('n-locacao-detalhes').value = '';
+    $('n-locacao-detalhes-wrap').classList.add('hide');
+    $('gen-status').textContent = '';
     showTab('orc'); await openOrcamento(data.orcamento);
   } catch (e) {
     $('gen-status').textContent = '';
